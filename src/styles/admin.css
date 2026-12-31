@@ -1,0 +1,50 @@
+.admin {
+  max-width: 630px;
+  margin: auto;
+  padding-top: 40px;
+}
+.admin a {
+  color: var(--muted);
+}
+.admin p {
+  margin: 14px 0;
+  line-height: 1.6;
+}
+.admin [role='status'] {
+  color: var(--accent);
+}
+.admin section,
+.admin > form {
+  background: #292050;
+  border: 2px solid #514686;
+  padding: 20px;
+  border-radius: 20px;
+  margin: 20px 0;
+}
+.admin button:not(.primary),
+.admin input {
+  padding: 10px;
+  background: #463675;
+  border-radius: 10px;
+}
+.admin input {
+  background: #120e32;
+  margin-left: 10px;
+  max-width: 100%;
+}
+.admin form {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.admin .primary {
+  font-size: 16px;
+  min-height: 42px;
+}
+.admin .danger {
+  color: #ffa2b8;
+}
+.admin > button {
+  margin-right: 10px;
+}

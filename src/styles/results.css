@@ -1,19 +1,19 @@
 dialog {
-  border: 3px solid #9988fb;
-  border-radius: 26px;
+  border: 3px solid var(--edge);
+  border-radius: 14px;
   padding: 0;
   margin: auto;
-  background: linear-gradient(#35296a, #221b4e);
+  background: var(--panel);
   color: inherit;
   width: min(460px, 94vw);
   max-height: 94dvh;
   box-shadow:
-    0 8px #190f44,
-    0 18px 56px #020016b8;
+    0 7px var(--ink),
+    0 0 0 3px var(--ink);
   animation: pop 0.28s;
 }
 dialog::backdrop {
-  background: #06031dcc;
+  background: #030e20d9;
   backdrop-filter: blur(4px);
 }
 .modalBody {
@@ -74,12 +74,12 @@ dialog::backdrop {
 }
 .leaders li {
   gap: 8px;
-  border-top: 1px solid #584686;
+  border-top: 1px solid #2a415e;
   padding: 10px 0;
 }
 .leaders b {
-  width: 28px;
-  font: 22px var(--digit);
+  width: 21px;
+  font: 28px var(--digit);
 }
 .leaders li:nth-child(n + 4) b {
   color: var(--muted);
@@ -98,7 +98,7 @@ dialog::backdrop {
   justify-content: center;
 }
 .legend {
-  color: #dcd6ff;
+  color: var(--muted);
   font-size: 14px;
   gap: 18px;
   margin-bottom: 14px;
@@ -109,14 +109,14 @@ dialog::backdrop {
   width: 10px;
   height: 10px;
   margin-right: 6px;
-  background: var(--accent);
+  background: #ffda79;
   border-radius: 3px;
 }
 .legend span:nth-child(2):before {
-  background: #ff537a;
+  background: var(--coral);
 }
 .legend span:nth-child(3):before {
-  background: #8d8ca3;
+  background: #8794a2;
 }
 .heat {
   display: grid;
@@ -128,18 +128,18 @@ dialog::backdrop {
   display: grid;
   place-items: center;
   aspect-ratio: 1;
-  border-radius: 6px;
-  background: #575571;
-  color: #d7d5e2;
-  font: 18px var(--digit);
+  border-radius: 4px;
+  background: #4b6079;
+  color: #dde6f1;
+  font: 22px var(--digit);
   position: relative;
 }
 .heat:not(.replay) span:not(.unused) {
   animation: turn 0.38s var(--delay) backwards;
 }
 .heat .clash {
-  color: #ffdce8;
-  background: #87274f;
+  color: #fff4e8;
+  background: #913d4a;
 }
 .clash:after,
 .unique:after {
@@ -150,16 +150,16 @@ dialog::backdrop {
 .clash:after {
   width: 106%;
   height: 3px;
-  background: #ff4260;
-  box-shadow: 0 1px 1px #5e1122;
+  background: #ff8072;
+  box-shadow: 0 1px 1px #6c2d35;
   transform: rotate(-39deg);
 }
 .heat .unique {
   color: #5a2803;
-  background: linear-gradient(#ffe95e, #ffad16);
+  background: #ffda79;
   box-shadow:
-    0 0 11px #ffb40377,
-    inset 0 2px #ffff93;
+    0 0 7px #ffc34b66,
+    inset 0 -3px #edab56;
 }
 .heat:not(.replay) .unique:after {
   width: 195%;
@@ -187,8 +187,8 @@ dialog::backdrop {
   animation: burst 0.5s calc(var(--delay) + 0.24s);
 }
 .heat .unused {
-  color: #8178a9;
-  background: #2b2354;
+  color: #586e86;
+  background: #1a2e49;
 }
 .heat .myPick {
   outline: 2px solid #fff;
@@ -202,18 +202,19 @@ dialog::backdrop {
   font-size: 21px;
 }
 .prize img {
-  width: 30px;
+  width: 24px;
 }
 .shower {
   position: absolute;
   inset: 0;
   pointer-events: none;
   overflow: hidden;
+  mask-image: linear-gradient(black 72%, transparent 88%);
 }
 .shower img {
   position: absolute;
   top: -40px;
-  width: 28px;
+  width: 21px;
   animation: fall 1.4s ease-in both;
 }
 @keyframes fall {
@@ -236,7 +237,7 @@ dialog::backdrop {
 }
 @keyframes turn {
   0% {
-    background: #483e80;
+    background: #2d4d6c;
     color: transparent;
     box-shadow: none;
     transform: rotateY(-90deg);
@@ -256,9 +257,23 @@ dialog::backdrop {
     gap: 4px;
   }
   .heat span {
-    font-size: clamp(12px, 4vw, 18px);
+    font-size: clamp(15px, 5vw, 22px);
   }
   .prize {
     font-size: 18px;
+  }
+}
+
+.heat span:last-child {
+  font-size: clamp(14px, 4.6vw, 19px);
+}
+.prize img,
+.leaders img,
+.shower img {
+  image-rendering: pixelated;
+}
+@media (prefers-reduced-motion: reduce) {
+  .shower {
+    display: none;
   }
 }

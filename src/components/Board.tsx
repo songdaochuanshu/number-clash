@@ -72,7 +72,7 @@ export function Board({ state, live, ready, pending, pick, history }: BoardProps
         <span className="round">第 {String(round).padStart(3, '0')} 局</span>
         <span className={'status ' + (ready ? '' : 'offline')}>
           <Radio size={17} />
-          {!ready ? '连接中' : locked ? '等待开奖' : '选数中'}
+          {!ready ? '连接中' : locked ? '等待结算' : '选数中'}
         </span>
         <button onClick={history}>
           <History size={16} />

@@ -15,8 +15,8 @@
 }
 .admin section,
 .admin > form {
-  background: #292050;
-  border: 2px solid #514686;
+  background: var(--panel);
+  border: 2px solid var(--edge);
   padding: 20px;
   border-radius: 20px;
   margin: 20px 0;
@@ -24,11 +24,11 @@
 .admin button:not(.primary),
 .admin input {
   padding: 10px;
-  background: #463675;
+  background: #29456b;
   border-radius: 10px;
 }
 .admin input {
-  background: #120e32;
+  background: var(--ink);
   margin-left: 10px;
   max-width: 100%;
 }
@@ -43,7 +43,7 @@
   min-height: 42px;
 }
 .admin .danger {
-  color: #ffa2b8;
+  color: var(--coral);
 }
 .admin > button {
   margin-right: 10px;

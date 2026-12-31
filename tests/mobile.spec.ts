@@ -24,6 +24,7 @@ test('390px · switch rooms, lock 100, reload and check IP exclusion', async ({ 
   await page.getByText('3 号房').tap()
   const highest = page.getByLabel('选择 100 号')
   await expect(highest).toBeInViewport()
+  await expect(page.getByText('开始游戏')).toBeInViewport({ ratio: 1 })
   await expect(page.locator('.tile')).toHaveCount(100)
   await page.getByLabel('昵称').fill('风铃')
   await page.getByText('开始游戏').tap()
@@ -32,7 +33,7 @@ test('390px · switch rooms, lock 100, reload and check IP exclusion', async ({ 
   const reconnect = page.waitForEvent('websocket', (ws) => ws.url().includes('/api/rooms/3'))
   await page.evaluate(() => window.dispatchEvent(new Event('disconnect-test')))
   await reconnect
-  await expect(page.getByText('等待开奖')).toBeVisible()
+  await expect(page.getByText('等待结算')).toBeVisible()
   await expect(highest).toBeDisabled()
   await page.reload()
   await expect(page.getByText('已锁定 100 号')).toBeVisible()

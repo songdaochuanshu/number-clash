@@ -1,6 +1,6 @@
 import { lazy, Suspense } from 'react'
 import { createRoot } from 'react-dom/client'
-import '@fontsource/lilita-one/latin-400.css'
+import '@fontsource/jersey-10/latin-400.css'
 import './styles/base.css'
 import App from './App'
 

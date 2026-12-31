@@ -16,7 +16,8 @@ import { Result } from './components/Result'
 import { drawKey, useGame } from './useGame'
 import { play, toggleSound } from './sound'
 import coin from './art/coin.svg'
-import title from './art/title.svg'
+import { Versus } from './art/Versus'
+import { Skyline } from './art/Skyline'
 import './styles/board.css'
 import './styles/results.css'
 
@@ -50,7 +51,7 @@ export default function App() {
   }
   return (
     <main>
-      <div className="stage" aria-hidden="true" />
+      <Skyline />
       <header>
         <div className="balance">
           <img src={coin} alt="金币" />
@@ -80,14 +81,7 @@ export default function App() {
           </button>
         </div>
       </header>
-      <div className="hero">
-        <h1>
-          <img src={title} alt="撞号" />
-        </h1>
-        <div className="tagline">
-          选几赢<span>几万</span>，撞号就归零！
-        </div>
-      </div>
+      <Versus />
       <section className="cabinet" aria-label="游戏区">
         {room ? (
           <>
@@ -109,19 +103,19 @@ export default function App() {
                       <strong>
                         {live?.mine ? '已锁定 ' + live.mine + ' 号' : '正在锁定 ' + pending + ' 号…'}
                       </strong>
-                      <small>离开房间也能参与开奖</small>
+                      <small>离开房间也会保留选数</small>
                     </div>
                     <span>还差 {live!.size - live!.count} 人</span>
                   </div>
                 ) : live?.ipUsed ? (
                   <p className="hint">
                     <LockKeyhole />
-                    同一 IP 本局已选，请等待开奖
+                    同一 IP 本局已选，请等待结算
                   </p>
                 ) : name ? (
                   <p className="hint">
                     <MousePointerClick />
-                    点击数字直接锁定，独占 <b>{room.size} 号</b> 赢 <b>{room.size} 万</b>
+                    点选即锁定，没人和你撞号就得分
                   </p>
                 ) : (
                   <NameForm action="开始游戏" save={save} />
@@ -130,8 +124,8 @@ export default function App() {
             </div>
             <div className="foot">
               <UsersRound size={17} />
-              全真人对局
-              <i />满 {room.size} 人自动开奖
+              真人对局
+              <i />满 {room.size} 人自动结算
               <i />
               选数即锁定
             </div>

@@ -67,7 +67,7 @@ export function useGame() {
   })
   function history() {
     const draw = live?.last
-    if (!draw) return notify('本房间还没有开奖记录')
+    if (!draw) return notify('这个房间还没结束过一局')
     const mine = results.current.get(draw.id)
     reveal({ draw, replay: true, number: mine?.draw.round === draw.round ? mine.number : undefined })
   }

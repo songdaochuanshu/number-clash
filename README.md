@@ -34,7 +34,7 @@ npm run dev:worker
 
 ## 状态与边界
 
-- `src/` 为 React + TypeScript 客户端，`shared/game.ts` 定义协议和计分。SVG 舞台、标题、金币随站点提供，图标使用 Lucide，数字字体为 Lilita One，音效由 Web Audio 合成。
+- `src/` 为 React + TypeScript 客户端，`shared/game.ts` 定义协议和计分。Canvas 绘制像素城市夜景，SVG 绘制对战小猫、标题和金币。图标使用 Lucide，数字字体为 Jersey 10，音效由 Web Audio 合成。
 - 浏览器使用 HttpOnly、SameSite=Strict 的匿名 Cookie，线上同时使用 Secure 和 `__Host-` 前缀。昵称可重名，修改昵称不会更换身份。累计金币跟随 Cookie，清除 Cookie 或换设备无法用昵称恢复。榜单显示累计金币大于零的前 50 名。
 - Worker 只信任 Cloudflare 提供的客户端 IP。应用只传递和持久化 HMAC-SHA-256 摘要，原始 IP 不进游戏状态、应用日志或响应。每房每局同时限制匿名身份和 IP，使用相同出口的玩家会共享一次机会。
 - 每个编号对应一个 `Room`。在同一段无异步等待的操作内检查局号、数字、身份和 IP，原子写入房间和待发送事件。旧局请求不会落入下一局。对其他玩家只公开进度，开奖后公开计数热力图。断线以服务端快照恢复，客户端不会自动重投。

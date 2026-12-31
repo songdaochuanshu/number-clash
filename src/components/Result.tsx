@@ -78,7 +78,7 @@ export function Result({ entry, close }: { entry: Reveal; close: () => void }) {
       {draw.size < 100 && <small>本局开放 1–{draw.size} 号</small>}
       <div className="prize" aria-live="polite">
         {!done ? (
-          '正在开奖…'
+          '正在翻牌…'
         ) : number ? (
           <>
             {number} 号{amount ? '独占' : '撞号'}

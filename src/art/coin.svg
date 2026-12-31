@@ -1,18 +1,7 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
- <defs>
-  <linearGradient id="edge" x2="0" y2="1">
-   <stop stop-color="#ffea55"/><stop offset=".42" stop-color="#fff4ac"/><stop offset=".5" stop-color="#ffb010"/><stop offset="1" stop-color="#e56209"/>
-  </linearGradient>
-  <linearGradient id="face" x1=".2" y1="0" x2=".7" y2="1">
-   <stop stop-color="#fff778"/><stop offset=".45" stop-color="#ffcc19"/><stop offset=".8" stop-color="#ff9310"/><stop offset="1" stop-color="#ffd546"/>
-  </linearGradient>
-  <path id="star" d="m32 12 5.6 11 12.4 2-9 8.5 2.1 12.6L32 40l-11.1 6.1L23 33.5 14 25l12.4-2Z"/>
- </defs>
- <circle cx="32" cy="35" r="28" fill="#ac4300" stroke="#692c0d" stroke-width="2"/>
- <path d="M8 43v7m7-2v8m8-4v8m9-7v8m9-9v8m8-13v9m7-15v9" stroke="#ffad16" stroke-width="3"/>
- <circle cx="32" cy="29" r="28" stroke="#ea8918" stroke-width="2" fill="url(#edge)"/>
- <circle cx="32" cy="29" r="22.5" fill="url(#face)" stroke="#bb5003" stroke-width="2.5"/>
- <path d="M6 30A26 26 0 0 1 32 3" stroke="#fffda7" stroke-width="3" fill="none"/>
- <use href="#star" y="2" fill="#bf5101" stroke="#bf5101" stroke-linejoin="round" stroke-width="2"/>
- <use href="#star" fill="#fff47b" stroke="#ffffa5" stroke-linejoin="round"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" shape-rendering="crispEdges">
+  <path fill="#c77839" d="M5 1h6v1h2v2h2v8h-2v2h-2v1H5v-1H3v-2H1V4h2V2h2Z"/>
+  <path fill="#ffd06b" d="M5 1h6v1h2v2h1v7h-2v2H4v-1H3v-2H2V4h1V3h2Z"/>
+  <path fill="#fff2b7" d="M5 1h6v1H5v1H4v2H2V4h1V2h2Z"/>
+  <path fill="#b96b37" d="M6 4h4v1h1v5h-1v1H6v-1H5V5h1Z"/>
+  <path fill="#ffe491" d="M7 5h2v5H7Z"/>
 </svg>

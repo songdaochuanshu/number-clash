@@ -206,10 +206,10 @@ dialog::backdrop {
 }
 .shower {
   position: absolute;
-  inset: 0;
+  inset: 0 0 132px;
   pointer-events: none;
   overflow: hidden;
-  mask-image: linear-gradient(black 72%, transparent 88%);
+  mask-image: linear-gradient(black 77%, transparent);
 }
 .shower img {
   position: absolute;

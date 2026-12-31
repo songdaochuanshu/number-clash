@@ -1,0 +1,264 @@
+dialog {
+  border: 3px solid #9988fb;
+  border-radius: 26px;
+  padding: 0;
+  margin: auto;
+  background: linear-gradient(#35296a, #221b4e);
+  color: inherit;
+  width: min(460px, 94vw);
+  max-height: 94dvh;
+  box-shadow:
+    0 8px #190f44,
+    0 18px 56px #020016b8;
+  animation: pop 0.28s;
+}
+dialog::backdrop {
+  background: #06031dcc;
+  backdrop-filter: blur(4px);
+}
+.modalBody {
+  padding: 28px 24px;
+  text-align: center;
+  overflow: hidden;
+  position: relative;
+}
+.close.iconBtn {
+  position: absolute;
+  top: 12px;
+  right: 13px;
+  width: 36px;
+  height: 36px;
+  border-radius: 12px;
+}
+.modalBody h2 {
+  color: var(--accent);
+  font-size: 22px;
+  margin: 0 20px 22px;
+  line-height: 1.3;
+}
+.modalBody .primary {
+  margin-inline: auto;
+}
+.modalBody > .primary {
+  min-width: 55%;
+}
+.modalBody small {
+  color: var(--muted);
+  display: block;
+  margin-top: 8px;
+}
+.modalBody p {
+  line-height: 1.8;
+  margin: 14px 0 21px;
+}
+.empty,
+.leaders b,
+.rules b {
+  color: var(--accent);
+}
+.empty p {
+  color: var(--muted);
+}
+.leaders,
+.rules {
+  list-style: none;
+  text-align: left;
+  padding: 0;
+  line-height: 1.7;
+}
+.rules li + li {
+  margin-top: 12px;
+}
+.rules b {
+  display: block;
+}
+.leaders li {
+  gap: 8px;
+  border-top: 1px solid #584686;
+  padding: 10px 0;
+}
+.leaders b {
+  width: 28px;
+  font: 22px var(--digit);
+}
+.leaders li:nth-child(n + 4) b {
+  color: var(--muted);
+}
+.leaders li span {
+  flex: 1;
+  text-overflow: ellipsis;
+  overflow: hidden;
+  white-space: nowrap;
+}
+.leaders img {
+  width: 23px;
+}
+.legend,
+.prize {
+  justify-content: center;
+}
+.legend {
+  color: #dcd6ff;
+  font-size: 14px;
+  gap: 18px;
+  margin-bottom: 14px;
+}
+.legend span:before {
+  content: '';
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 6px;
+  background: var(--accent);
+  border-radius: 3px;
+}
+.legend span:nth-child(2):before {
+  background: #ff537a;
+}
+.legend span:nth-child(3):before {
+  background: #8d8ca3;
+}
+.heat {
+  display: grid;
+  grid-template-columns: repeat(10, 1fr);
+  gap: 5px;
+  perspective: 750px;
+}
+.heat span {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  border-radius: 6px;
+  background: #575571;
+  color: #d7d5e2;
+  font: 18px var(--digit);
+  position: relative;
+}
+.heat:not(.replay) span:not(.unused) {
+  animation: turn 0.38s var(--delay) backwards;
+}
+.heat .clash {
+  color: #ffdce8;
+  background: #87274f;
+}
+.clash:after,
+.unique:after {
+  content: '';
+  position: absolute;
+  pointer-events: none;
+}
+.clash:after {
+  width: 106%;
+  height: 3px;
+  background: #ff4260;
+  box-shadow: 0 1px 1px #5e1122;
+  transform: rotate(-39deg);
+}
+.heat .unique {
+  color: #5a2803;
+  background: linear-gradient(#ffe95e, #ffad16);
+  box-shadow:
+    0 0 11px #ffb40377,
+    inset 0 2px #ffff93;
+}
+.heat:not(.replay) .unique:after {
+  width: 195%;
+  height: 195%;
+  background: #fff5a0;
+  opacity: 0;
+  clip-path: polygon(
+    50% 0,
+    57% 35%,
+    85% 14%,
+    65% 43%,
+    100% 50%,
+    66% 56%,
+    84% 86%,
+    57% 66%,
+    50% 100%,
+    42% 65%,
+    16% 86%,
+    36% 56%,
+    0 50%,
+    35% 44%,
+    15% 14%,
+    42% 35%
+  );
+  animation: burst 0.5s calc(var(--delay) + 0.24s);
+}
+.heat .unused {
+  color: #8178a9;
+  background: #2b2354;
+}
+.heat .myPick {
+  outline: 2px solid #fff;
+  outline-offset: 1px;
+}
+.prize {
+  font-weight: 900;
+  color: var(--accent);
+  gap: 8px;
+  min-height: 62px;
+  font-size: 21px;
+}
+.prize img {
+  width: 30px;
+}
+.shower {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+.shower img {
+  position: absolute;
+  top: -40px;
+  width: 28px;
+  animation: fall 1.4s ease-in both;
+}
+@keyframes fall {
+  to {
+    transform: translateY(850px) rotate(540deg) rotateY(660deg);
+  }
+}
+@keyframes burst {
+  0% {
+    opacity: 0;
+    transform: scale(0.3);
+  }
+  30% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.2);
+  }
+}
+@keyframes turn {
+  0% {
+    background: #483e80;
+    color: transparent;
+    box-shadow: none;
+    transform: rotateY(-90deg);
+  }
+  100% {
+    transform: rotateY(0);
+  }
+}
+@media (max-width: 500px) {
+  .modalBody {
+    padding: 24px 14px;
+  }
+  .modalBody h2 {
+    font-size: 19px;
+  }
+  .heat {
+    gap: 4px;
+  }
+  .heat span {
+    font-size: clamp(12px, 4vw, 18px);
+  }
+  .prize {
+    font-size: 18px;
+  }
+}

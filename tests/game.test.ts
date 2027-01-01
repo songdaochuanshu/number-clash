@@ -125,12 +125,10 @@ it('removes a closed room and notifies its player after reconnecting', async () 
   const a = await user(44)
   const feed = await listen<Feed>(a, 'lobby')
   await pick(a, id, 13)
-  await expect
-    .poll(feed.latest)
-    .toMatchObject({
-      type: 'lobby',
-      rooms: expect.arrayContaining([expect.objectContaining({ id, count: 1 })]),
-    })
+  await expect.poll(feed.latest).toMatchObject({
+    type: 'lobby',
+    rooms: expect.arrayContaining([expect.objectContaining({ id, count: 1 })]),
+  })
   feed.close()
   await admin({ action: 'close', id })
   const again = await listen<Feed>(a, 'lobby')
@@ -194,15 +192,48 @@ it('preserves a closure notice even when another room pays while offline', async
   await admin({ action: 'close', id: first })
   await pick(b, second, 1)
   const feed = await listen<Feed>(a, 'lobby')
-  await expect
-    .poll(feed.latest)
-    .toMatchObject({
-      type: 'wallet',
-      coins: 20000,
-      receipts: expect.arrayContaining([
-        expect.objectContaining({ type: 'closed', id: first }),
-        expect.objectContaining({ type: 'draw', id: second }),
-      ]),
-    })
+  await expect.poll(feed.latest).toMatchObject({
+    type: 'wallet',
+    coins: 20000,
+    receipts: expect.arrayContaining([
+      expect.objectContaining({ type: 'closed', id: first }),
+      expect.objectContaining({ type: 'draw', id: second }),
+    ]),
+  })
   feed.close()
+})
+
+it('deduplicates sessions, protects picks, enforces reversible bans and audits draws', async () => {
+  const id = await create(2),
+    a = await user(31),
+    b = await user(32)
+  const ops = async () =>
+    (await api('admin?ops', { authorization: 'Bearer ' + bindings.ADMIN_TOKEN })).json<
+      import('../shared/ops').Ops
+    >()
+  expect((await api('admin?ops')).status).toBe(401)
+  const baseline = (await ops()).visits[0]?.total ?? 0
+  const x = await listen(a, 'lobby'),
+    y = await listen(a, 'lobby')
+  await pick(a, id, 2)
+  await pick(a, id, 1)
+  const data = await ops()
+  expect(data.online).toBe(1)
+  expect(data.visits[0].total).toBe(baseline + 1)
+  expect(JSON.stringify({ ...data, games: data.games.filter((g) => g.id === id) })).not.toMatch(
+    /192\.0\.2|number|ipHash/,
+  )
+  expect(JSON.stringify(data)).not.toContain(a.cookie.split('=')[1])
+  const alias = data.people[0].alias
+  expect(data.people[0].errors).toBe(1)
+  expect((await api('admin', {}, { action: 'ban', alias })).status).toBe(401)
+  expect((await admin({ action: 'ban', alias })).status).toBe(200)
+  expect((await pick(a, 2, 2)).status).toBe(403)
+  await admin({ action: 'allow', alias })
+  expect((await pick(a, 2, 2)).status).toBe(200)
+  await pick(b, id, 1)
+  await expect.poll(async () => (await ops()).games[0]?.draw?.counts).toEqual([1, 1])
+  expect((await ops()).audit).toHaveLength(2)
+  x.close()
+  y.close()
 })

@@ -1,3 +1,6 @@
+import { Operations } from './Operations'
+import type { Ops } from '../shared/ops'
+import { useEffect } from 'react'
 import { useState, type FormEvent } from 'react'
 import { request } from './network'
 import type { RoomSummary } from '../shared/game'
@@ -5,36 +8,68 @@ import './styles/admin.css'
 
 export default function Admin() {
   const [token, setToken] = useState('')
-  const [rooms, setRooms] = useState<RoomSummary[] | null>(null)
+  const [ops, setOps] = useState<Ops | RoomSummary[]>()
+  const [page, setPage] = useState(0)
+  const rooms = Array.isArray(ops) ? ops : ops?.rooms
   const [message, show] = useState('')
   const [busy, setBusy] = useState(false)
 
-  async function run(data?: { action: 'create' | 'close' | 'resize'; id?: number; size?: number }) {
+  useEffect(() => {
+    if (!ops || busy) return
+    let stale = false
+    const timer = setTimeout(
+      () =>
+        request<Ops>('admin?ops&page=' + page, undefined, token)
+          .then((value) => {
+            if (!stale) setOps(value)
+          })
+          .catch(() => {
+            if (!stale) {
+              setOps(undefined)
+              show('刷新失败，请重新登录')
+            }
+          }),
+      5000,
+    )
+    return () => {
+      stale = true
+      clearTimeout(timer)
+    }
+  }, [ops, busy, token, page])
+  async function run(data?: { action: string; id?: number; size?: number; alias?: string }) {
     show('')
     setBusy(true)
     try {
-      if (!data) setRooms(await request('admin', undefined, token))
-      else {
+      if (data) {
         const room = await request<RoomSummary>('admin', data, token)
-        setRooms((old) =>
-          [...(old ?? []).filter((r) => r.id !== room.id), ...(room.closed ? [] : [room])].sort(
-            (a, b) => a.id - b.id,
-          ),
-        )
-        show(
-          room.id +
-            ' 号房' +
-            (room.closed
-              ? '已关闭'
-              : data.action === 'create'
-                ? '已创建'
-                : room.nextSize
-                  ? '将在下一局调整人数'
-                  : '将沿用本局人数'),
-        )
+        if (data.alias) show('会话权限已更新')
+        else
+          show(
+            room.id +
+              ' 号房' +
+              (room.closed
+                ? '已关闭'
+                : data.action === 'create'
+                  ? '已创建'
+                  : room.nextSize
+                    ? '将在下一局调整人数'
+                    : '将沿用本局人数'),
+          )
       }
+      setOps(await request<Ops>('admin?ops&page=' + page, undefined, token))
     } catch (e) {
       show(e instanceof Error ? e.message : '请求失败')
+    } finally {
+      setBusy(false)
+    }
+  }
+  async function navigate(next: number) {
+    setBusy(true)
+    try {
+      setOps(await request<Ops>('admin?ops&page=' + next, undefined, token))
+      setPage(next)
+    } catch {
+      show('读取失败')
     } finally {
       setBusy(false)
     }
@@ -46,7 +81,7 @@ export default function Admin() {
   }
   return (
     <main className="admin">
-      <h1>撞号 · 房间管理</h1>
+      <h1>撞号 · 运营中心</h1>
       <a href="/">回到游戏</a>
       <p role="status">{message}</p>
       {!rooms ? (
@@ -79,12 +114,25 @@ export default function Admin() {
             disabled={busy}
             onClick={() => {
               setToken('')
-              setRooms(null)
+              setOps(undefined)
               show('')
             }}
           >
             退出后台
           </button>
+          {Array.isArray(ops) ? (
+            <p>服务升级中，仅开放房间管理</p>
+          ) : (
+            <Operations
+              page={page}
+              navigate={busy ? undefined : navigate}
+              data={ops!}
+              change={(alias, blocked) => {
+                if (!busy && confirm((blocked ? '封禁' : '解封') + '会话 #' + alias.slice(0, 8) + '？'))
+                  void run({ action: blocked ? 'ban' : 'allow', alias })
+              }}
+            />
+          )}
           <form onSubmit={(e) => submit(e)}>
             <label>
               新房人数
@@ -96,9 +144,11 @@ export default function Admin() {
           </form>
           {rooms.map((r) => (
             <section key={r.id}>
-              <h2>{r.id} 号房</h2>
+              <h2>
+                {r.id} 号房 {'online' in r ? ' · ' + r.online + ' 在线' : ''}
+              </h2>
               <p>
-                第 {r.round} 局 · 已选 {r.count} / {r.size} 人
+                {r.count ? '选数中' : '等待加入'} · 第 {r.round} 局 · 已选 {r.count} / {r.size} 人
                 {r.nextSize && ' · 下一局 ' + r.nextSize + ' 人'}
               </p>
               <form onSubmit={(e) => submit(e, r.id)}>

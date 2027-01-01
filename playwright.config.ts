@@ -9,7 +9,7 @@ if (!process.env.GAME_TEST_DIR) {
   process.env.GAME_TEST_DIR = mkdtempSync('.wrangler/e2e-')
   process.env.GAME_TEST_TOKEN = randomUUID()
   const cfg = JSON.parse(readFileSync('worker/wrangler.jsonc', 'utf8'))
-  cfg.main = resolve('worker/index.ts')
+  cfg.main = resolve(process.env.LEGACY_TEST ? '.wrangler/legacy/worker/index.ts' : 'worker/index.ts')
   writeFileSync(process.env.GAME_TEST_DIR + '/wrangler.jsonc', JSON.stringify(cfg))
   writeFileSync(
     process.env.GAME_TEST_DIR + '/.dev.vars',
@@ -42,7 +42,10 @@ export default defineConfig({
       url: 'http://127.0.0.1:8797/api/session',
     },
     {
-      command: 'wrangler pages dev dist --ip 127.0.0.1 --port 8798',
+      command:
+        'wrangler pages dev ' +
+        (process.env.LEGACY_UI ? '.wrangler/legacy/dist' : 'dist') +
+        ' --ip 127.0.0.1 --port 8798',
       env,
       url: 'http://127.0.0.1:8798/',
     },

@@ -48,3 +48,80 @@
 .admin > button {
   margin-right: 10px;
 }
+.admin {
+  max-width: 900px;
+  padding-inline: 16px;
+  overflow-wrap: anywhere;
+}
+.admin h1 {
+  font-size: 26px;
+  display: inline-block;
+  margin-right: 18px;
+}
+.metrics,
+.chart {
+  display: flex;
+  gap: 6px;
+  margin: 18px 0;
+}
+.metrics div,
+.admin article,
+.admin details {
+  background: var(--panel);
+  padding: 14px;
+  border: 1px solid var(--edge);
+  border-radius: 12px;
+  margin-bottom: 10px;
+}
+.metrics div,
+.chart div {
+  text-align: center;
+  flex: 1;
+  font-size: 13px;
+}
+.metrics strong {
+  display: block;
+  font: 42px var(--digit);
+  color: var(--accent);
+}
+.admin small {
+  color: var(--muted);
+  font-size: 13px;
+}
+.admin h2 {
+  font-size: 19px;
+  margin-top: 12px;
+}
+.chart {
+  align-items: end;
+}
+.chart i {
+  display: block;
+  background: var(--accent);
+  margin: 6px auto;
+  width: 64%;
+  box-shadow: 0 3px #16888a;
+}
+.admin summary {
+  cursor: pointer;
+  padding: 4px;
+}
+.person {
+  padding: 14px 0;
+  border-top: 1px solid var(--edge);
+}
+.person button {
+  float: right;
+}
+.freq {
+  display: inline-block;
+  padding: 6px;
+  background: var(--ink);
+  margin: 2px;
+}
+.admin input[type='number'] {
+  width: 76px;
+}
+.admin label {
+  min-width: 0;
+}

@@ -208,19 +208,6 @@ export class Lobby extends DurableObject<Env> {
         room.id,
       )
       if (end) {
-        const { draw, entries } = end
-        const time = Date.now()
-        const scores = draw
-          ? entries.map(({ name, number }) => ({ name, number, coins: reward(draw, number) }))
-          : []
-        this.db.exec(
-          'INSERT INTO games VALUES(?,?)',
-          time,
-          JSON.stringify({ id: room.id, round: draw?.round ?? room.round, time, draw, scores }),
-        )
-        this.db.exec(
-          'DELETE FROM games WHERE rowid <= (SELECT rowid FROM games ORDER BY rowid DESC LIMIT 1 OFFSET 200)',
-        )
         for (const { player, name, number } of end.entries) {
           const receipt: Receipt = end.draw
             ? { type: 'draw', id: room.id, round: end.draw.round, number, draw: end.draw }
@@ -243,10 +230,33 @@ export class Lobby extends DurableObject<Env> {
       return true
     })
     if (!changed) return
-    if (end) this.scheduleCleanup()
     this.broadcast()
     for (const { player } of end?.entries ?? []) {
       for (const ws of this.ctx.getWebSockets(player)) send(ws, this.wallet(player))
+    }
+    // Only accepted revisions reach here. A missing history row is preferable
+    // to rolling back credits or withholding receipts on a reporting failure.
+    if (end) {
+      try {
+        this.ctx.storage.transactionSync(() => {
+          const { draw, entries } = end
+          const time = Date.now()
+          const scores = draw
+            ? entries.map(({ name, number }) => ({ name, number, coins: reward(draw, number) }))
+            : []
+          this.db.exec(
+            'INSERT INTO games VALUES(?,?)',
+            time,
+            JSON.stringify({ id: room.id, round: draw?.round ?? room.round, time, draw, scores }),
+          )
+          this.db.exec(
+            'DELETE FROM games WHERE rowid <= (SELECT rowid FROM games ORDER BY rowid DESC LIMIT 1 OFFSET 200)',
+          )
+        })
+        this.scheduleCleanup()
+      } catch {
+        console.warn('Game history unavailable')
+      }
     }
   }
 }

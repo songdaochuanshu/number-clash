@@ -1,20 +1,30 @@
 import { env } from 'cloudflare:workers'
-import { evictDurableObject, runDurableObjectAlarm, runInDurableObject } from 'cloudflare:test'
+import {
+  createExecutionContext,
+  waitOnExecutionContext,
+  evictDurableObject,
+  runDurableObjectAlarm,
+  runInDurableObject,
+} from 'cloudflare:test'
 import { it, expect } from 'vitest'
 import worker from '../worker'
 import type { Env, Round } from '../worker/model'
 import type { Feed, RoomSummary, RoomView } from '../shared/game'
 
 const bindings = env as unknown as Env
-function api(path: string, headers: Record<string, string> = {}, data?: unknown) {
-  return worker.fetch(
+async function api(path: string, headers: Record<string, string> = {}, data?: unknown) {
+  const ctx = createExecutionContext()
+  const result = await worker.fetch(
     new Request('https://number.openserve.cloud/api/' + path, {
       headers: { 'content-type': 'application/json', ...headers },
       method: data ? 'POST' : 'GET',
       body: JSON.stringify(data),
     }),
     bindings,
+    ctx,
   )
+  await waitOnExecutionContext(ctx)
+  return result
 }
 const admin = (data?: unknown) =>
   api('admin', { authorization: 'Bearer ' + bindings.ADMIN_TOKEN }, data)
@@ -174,7 +184,9 @@ it('recovers queued delivery via alarm and does not pay twice on redelivery', as
     await ctx.storage.setAlarm(Date.now() + 10000)
   })
   expect(await runDurableObjectAlarm(room)).toBe(true)
-  await bindings.LOBBY.getByName('official').applyUpdate(event)
+  const lobby = bindings.LOBBY.getByName('official')
+  await lobby.applyUpdate(event)
+  expect((await lobby.dashboard(0)).games.filter((g) => g.id === id)).toHaveLength(1)
   const feed = await listen<Feed>(a, 'lobby')
   await expect.poll(feed.latest).toMatchObject({ type: 'wallet', coins: 20000 })
   expect(
@@ -236,4 +248,86 @@ it('deduplicates sessions, protects picks, enforces reversible bans and audits d
   expect((await ops()).audit).toHaveLength(2)
   x.close()
   y.close()
+})
+
+async function alterStats(sql: string) {
+  await runInDurableObject(bindings.LOBBY.getByName('official'), (_, ctx) => {
+    ctx.storage.sql.exec(sql)
+  })
+}
+
+it('keeps lobby and picks available during visit errors, but fails closed on ban lookup errors', async () => {
+  const id = await create(2),
+    a = await user(91)
+  await alterStats('ALTER TABLE visits RENAME TO visits_offline')
+  try {
+    const feed = await listen<Feed>(a, 'lobby')
+    expect((await pick(a, id, 1)).status).toBe(200)
+    expect((await pick(a, id, 2)).status).toBe(409)
+    feed.close()
+  } finally {
+    await alterStats('ALTER TABLE visits_offline RENAME TO visits')
+  }
+  const b = await user(92)
+  await alterStats('ALTER TABLE visitors RENAME COLUMN blocked TO disabled')
+  try {
+    await expect(pick(b, id, 2)).rejects.toThrow()
+  } finally {
+    await alterStats('ALTER TABLE visitors RENAME COLUMN disabled TO blocked')
+  }
+  const view = await listen<RoomView>(b, 'rooms/' + id)
+  expect(view.latest()).toMatchObject({ round: 1, count: 1, mine: null })
+  view.close()
+})
+
+it('preserves successful last pick, credits and receipts when both profile and history writes fail', async () => {
+  const id = await create(2),
+    a = await user(93),
+    b = await user(94)
+  const feed = await listen<Feed>(b, 'lobby')
+  expect((await pick(a, id, 1)).status).toBe(200)
+  await alterStats(
+    'ALTER TABLE visitors RENAME COLUMN name TO unavailable; ALTER TABLE games RENAME TO games_offline',
+  )
+  try {
+    expect((await pick(b, id, 2)).status).toBe(200)
+    await expect
+      .poll(feed.latest)
+      .toMatchObject({ type: 'wallet', coins: 20000, receipts: [{ id, number: 2, round: 1 }] })
+  } finally {
+    await alterStats(
+      'ALTER TABLE visitors RENAME COLUMN unavailable TO name; ALTER TABLE games_offline RENAME TO games',
+    )
+  }
+  feed.close()
+  const lobby = bindings.LOBBY.getByName('official')
+  await lobby.applyUpdate({
+    revision: 2,
+    room: (await lobby.getRoom(id))!,
+    end: {
+      draw: { id, round: 1, size: 2, counts: [1, 1] },
+      entries: [{ player: b.cookie.split('=')[1], number: 2, name: '重投' }],
+    },
+  })
+  const again = await listen<Feed>(b, 'lobby')
+  await expect
+    .poll(again.latest)
+    .toMatchObject({ type: 'wallet', coins: 20000, receipts: [{ id, number: 2, round: 1 }] })
+  expect((await lobby.dashboard(0)).games.some((g) => g.id === id)).toBe(false)
+  again.close()
+})
+
+it('counts two sessions on one network, deduplicates reconnects and leaves absent city unknown', async () => {
+  const lobby = bindings.LOBBY.getByName('official')
+  const before = (await lobby.dashboard(0)).visits[0]?.total ?? 0
+  const a = await user(95),
+    b = await user(95)
+  for (const who of [a, a, b]) (await listen(who, 'lobby')).close()
+  const data = await lobby.dashboard(0)
+  expect(data.visits[0].total).toBe(before + 2)
+  const [first, second] = data.people
+  expect(first.city).toBeNull()
+  expect(first.network).toBeTruthy()
+  expect(first.network).toBe(second.network)
+  expect(first.alias).not.toBe(second.alias)
 })

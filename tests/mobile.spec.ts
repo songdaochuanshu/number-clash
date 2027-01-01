@@ -147,8 +147,11 @@ test('custom room, manual copy and reversible session restriction', async ({ pag
   await admin.getByLabel('管理口令').fill(process.env.GAME_TEST_TOKEN!)
   await admin.getByText('进入后台').click()
   await admin.getByText('新建房间').click()
-  await expect(admin.getByRole('status')).toContainText('已创建')
-  const target = (await admin.locator('section').last().locator('h2').innerText()).split(' ')[0]
+  // Creation confirmation can precede the refreshed room list.
+  const status = admin.getByRole('status')
+  await expect(status).toHaveText(/^\d+ 号房已创建$/)
+  const target = (await status.innerText()).split(' ')[0]
+  await expect(admin.locator('section h2').last()).toContainText(target + ' 号房')
   await page.addInitScript(() => {
     Object.defineProperty(navigator, 'share', { value: undefined })
     Object.defineProperty(navigator, 'clipboard', { value: undefined })

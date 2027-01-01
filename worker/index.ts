@@ -51,7 +51,7 @@ function authorized(req: Request, token: string) {
 }
 
 export default {
-  async fetch(req: Request, env: Env): Promise<Response> {
+  async fetch(req: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
     const url = new URL(req.url)
     const { pathname: path } = url
     const origin = req.headers.get('origin')
@@ -62,9 +62,18 @@ export default {
     const lobby = env.LOBBY.getByName('official')
     if (path === '/api/admin') {
       if (!authorized(req, env.ADMIN_TOKEN)) return fail('口令无效或后台未启用', 401)
-      if (get) return json(await lobby.rooms())
+      if (get)
+        return json(
+          url.searchParams.has('ops')
+            ? await lobby.dashboard(Math.max(0, Number(url.searchParams.get('page')) | 0))
+            : await lobby.rooms(),
+        )
       if (!post) return fail('请求方式无效', 405)
       const data = await body(req)
+      if (['ban', 'allow'].includes(data?.action) && typeof data.alias === 'string')
+        return (await lobby.moderate(data.alias, data.action === 'ban'))
+          ? json({ ok: true })
+          : fail('玩家不存在或状态已变更', 409)
       if (data?.action === 'create' && validSize(data.size))
         return json(await lobby.create(data.size), 201)
       if (
@@ -99,17 +108,43 @@ export default {
       })
     }
     if (!player) return fail('请刷新页面恢复身份', 401)
-    if (path === '/api/lobby' && socket) {
-      return lobby.fetch('https://internal/socket', { headers: { upgrade: 'websocket', player } })
+    if (!env.IP_HASH_KEY) return fail('服务尚未配置', 503)
+    const ip = req.headers.get('CF-Connecting-IP')
+    // Run optional writes only after the authoritative operation. A failed
+    // analytics RPC must never poison the stub used for authorization.
+    async function track(network: string | null, error?: string | null, name?: string) {
+      try {
+        const stats = env.LOBBY.getByName('official')
+        const city = req.cf?.city
+        await stats.visit(
+          player!,
+          network,
+          typeof city === 'string' ? city.trim().slice(0, 64) || null : null,
+        )
+        if (name && (!error || error.includes('已锁定') || error.includes('同一 IP')))
+          await stats.record(player!, name, !!error)
+      } catch {
+        console.warn('Lobby statistics unavailable')
+      }
     }
+    if (path === '/api/lobby' && socket) {
+      const response = await lobby.fetch('https://internal/socket', {
+        headers: { upgrade: 'websocket', player },
+      })
+      if (response.status === 101)
+        ctx.waitUntil(
+          (async () => {
+            const network = ip ? await fingerprint(ip, env.IP_HASH_KEY).catch(() => null) : null
+            await track(network?.slice(0, 12) ?? null)
+          })(),
+        )
+      return response
+    }
+    if (!ip) return fail('无法校验网络身份', 503)
+    const ipHash = await fingerprint(ip, env.IP_HASH_KEY)
     const match = path.match(/^\/api\/rooms\/([1-9]\d{0,8})$/)
     if (!match || !(post || socket)) return fail('无效请求', 404)
-    const ip = req.headers.get('CF-Connecting-IP')
-    if (!ip || !env.IP_HASH_KEY) return fail('无法校验网络身份', 503)
-    const [seed, ipHash] = await Promise.all([
-      lobby.getRoom(Number(match[1])),
-      fingerprint(ip, env.IP_HASH_KEY),
-    ])
+    const seed = await lobby.getRoom(Number(match[1]))
     if (!seed) return fail('房间已关闭', 410)
     const room = env.ROOMS.getByName(String(seed.id))
     if (socket) {
@@ -123,12 +158,14 @@ export default {
     }
     const data = await body(req)
     if (!validName(data?.name) || !Number.isInteger(data.round)) return fail('请输入 1–12 个字符的昵称')
+    if (await lobby.blocked(player)) return fail('此会话已被限制选数', 403)
     const error = await room.pick(seed, data.round, {
       player,
       ipHash,
       name: data.name.trim(),
       number: data.number,
     })
+    ctx.waitUntil(track(ipHash.slice(0, 12), error, data.name.trim()))
     return error ? fail(error, 409) : json({ ok: true })
   },
 } satisfies ExportedHandler<Env>

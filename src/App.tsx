@@ -1,3 +1,4 @@
+import { Share } from './components/Share'
 import { useState } from 'react'
 import {
   CircleHelp,
@@ -122,6 +123,7 @@ export default function App() {
                 )}
               </div>
             </div>
+            <Share key={room.id} id={room.id} />
             <div className="foot">
               <UsersRound size={17} />
               真人对局

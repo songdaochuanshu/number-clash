@@ -1,3 +1,4 @@
+import { Share } from './Share'
 import { useEffect, useState, type CSSProperties } from 'react'
 import { reward } from '../../shared/game'
 import { play } from '../sound'
@@ -88,6 +89,12 @@ export function Result({ entry, close }: { entry: Reveal; close: () => void }) {
           draw.counts.filter((c) => c === 1).length + ' 个独占号码'
         )}
       </div>
+      {done && number && (
+        <Share
+          id={draw.id}
+          result={'第 ' + draw.round + ' 局，我选了 ' + number + ' 号，获得 ' + amount + ' 金币！'}
+        />
+      )}
       {done && !replay && <Shower />}
       <button className="primary" onClick={close}>
         {replay ? '回到房间' : done ? '继续游戏' : '跳过动画'}

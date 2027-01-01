@@ -53,6 +53,7 @@ test('390px · admin, live draw, collision, wallet, next round, closure', async 
   await admin.goto('/admin')
   await admin.getByLabel('管理口令').fill(process.env.GAME_TEST_TOKEN!)
   await admin.getByText('进入后台').click()
+  if (process.env.LEGACY_TEST) await expect(admin.getByText(/仅开放房间管理/)).toBeVisible()
   await admin.getByLabel('新房人数').fill('3')
   await admin.getByText('新建房间').click()
   const room = admin.locator('section').filter({ hasText: '4 号房' })
@@ -81,6 +82,7 @@ test('390px · admin, live draw, collision, wallet, next round, closure', async 
   await expect(page.locator('.heat .clash')).toHaveText('1')
   await expect(page.locator('.prize')).toContainText('30,000')
   await expect(page.locator('.shower img')).toHaveCount(26)
+  if (process.env.SHOTS) await page.screenshot({ path: process.env.SHOTS + '/result.png' })
   await page.getByText('继续游戏').tap()
   await expect(page.locator('.tile')).toHaveCount(20)
   await page.getByText('上局结果').tap()
@@ -94,4 +96,88 @@ test('390px · admin, live draw, collision, wallet, next round, closure', async 
   admin.on('dialog', (dialog) => dialog.accept())
   await room.getByText('关闭房间').click()
   await expect(page.getByRole('dialog')).toContainText('4 号房已关闭')
+})
+
+test('invites open the selected room and recover from closed links', async ({ page, context }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'share', { configurable: true, value: undefined })
+    Object.defineProperty(navigator, 'clipboard', {
+      value: { writeText: async (value: string) => sessionStorage.setItem('copied', value) },
+    })
+  })
+  await page.goto('/?room=2')
+  await expect(page.locator('.rooms [aria-pressed=true]')).toContainText('2 号房')
+  await page.getByText('邀请好友').tap()
+  await expect(page.getByText(/已复制/)).toBeVisible()
+  expect(await page.evaluate(() => sessionStorage.getItem('copied'))).toBe(
+    new URL('/?room=2', page.url()).href,
+  )
+  await page.goto('/?room=999999')
+  await expect(page.getByText(/链接无效/)).toBeVisible()
+  await page.goto('/?room=1')
+  await expect(page.getByText('开始游戏')).toBeVisible()
+  await page.evaluate(() =>
+    Object.defineProperty(navigator, 'share', {
+      configurable: true,
+      value: async ({ url }: { url: string }) => sessionStorage.setItem('shared', url),
+    }),
+  )
+  await page.getByText('邀请好友').tap()
+  expect(await page.evaluate(() => sessionStorage.getItem('shared'))).toBe(
+    new URL('/?room=1', page.url()).href,
+  )
+  if (process.env.SHOTS) {
+    await page.screenshot({ path: process.env.SHOTS + '/invite.png', fullPage: true })
+    const admin = await context.newPage()
+    await admin.setViewportSize({ width: 1280, height: 900 })
+    await admin.goto('/admin')
+    await admin.getByLabel('管理口令').fill(process.env.GAME_TEST_TOKEN!)
+    await admin.getByText('进入后台').click()
+    if (process.env.LEGACY_TEST) await expect(admin.getByText(/仅开放房间管理/)).toBeVisible()
+    await admin.getByText(/历史对局/).click()
+    await admin.locator('details details summary').filter({ hasText: '已结算' }).first().click()
+    await admin.screenshot({ path: process.env.SHOTS + '/ops.png', fullPage: true })
+  }
+})
+
+test('custom room, manual copy and reversible session restriction', async ({ page, context }) => {
+  test.skip(!!process.env.LEGACY_TEST || !!process.env.LEGACY_UI)
+  const admin = await context.newPage()
+  await admin.goto('/admin')
+  await admin.getByLabel('管理口令').fill(process.env.GAME_TEST_TOKEN!)
+  await admin.getByText('进入后台').click()
+  await admin.getByText('新建房间').click()
+  // Creation confirmation can precede the refreshed room list.
+  const status = admin.getByRole('status')
+  await expect(status).toHaveText(/^\d+ 号房已创建$/)
+  const target = (await status.innerText()).split(' ')[0]
+  await expect(admin.locator('section h2').last()).toContainText(target + ' 号房')
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'share', { value: undefined })
+    Object.defineProperty(navigator, 'clipboard', { value: undefined })
+  })
+  await page.goto('/?room=' + target)
+  await expect(page.locator('.rooms [aria-pressed=true]')).toContainText(target + ' 号房')
+  await page.getByText('邀请好友').tap()
+  await expect(page.locator('input[readonly]')).toHaveValue(
+    new URL('/?room=' + target, page.url()).href,
+  )
+  await page.getByLabel('昵称').fill('测试访客')
+  await page.getByText('开始游戏').tap()
+  await page.getByLabel('选择 2 号', { exact: true }).tap()
+  await expect(page.getByText('已锁定 2 号')).toBeVisible()
+  admin.on('dialog', (dialog) => dialog.accept())
+  await admin.getByText('刷新人数').click()
+  await admin.getByText(/玩家与异常/).click()
+  const person = admin.locator('.person').filter({ hasText: '测试访客' })
+  await person.getByText('封禁').click()
+  await expect(person.getByText('解封')).toBeVisible()
+  await page.getByText('2 号房', { exact: true }).tap()
+  const tile = page.getByLabel('选择 5 号', { exact: true })
+  await tile.tap()
+  await expect(page.getByText('此会话已被限制选数')).toBeVisible()
+  await person.getByText('解封').click()
+  await expect(person.getByText('封禁')).toBeVisible()
+  await tile.tap()
+  await expect(page.getByText('已锁定 5 号')).toBeVisible()
 })

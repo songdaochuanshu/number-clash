@@ -23,6 +23,9 @@ export class Room extends DurableObject<Env> {
     return this.ctx.storage.kv.get<Round>('round') ?? { ...seed, revision: 0, picks: [], last: null }
   }
 
+  online() {
+    return new Set(this.ctx.getWebSockets().map((ws) => ws.deserializeAttachment().player)).size
+  }
   fetch(request: Request) {
     const who: Identity = JSON.parse(request.headers.get('identity')!)
     const seed: RoomSummary = JSON.parse(request.headers.get('seed')!)

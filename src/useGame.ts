@@ -13,7 +13,14 @@ export const drawKey = (d: { id: number; round: number }) => d.id + '-' + d.roun
 export function useGame() {
   const [lobby, setLobby] = useState<Extract<Feed, { type: 'lobby' }>>()
   const [coins, setCoins] = useState(0)
-  const [roomId, setRoomId] = useState(Number(localStorage.getItem('room')) || 1)
+  const invite = useRef(new URLSearchParams(location.search).get('room'))
+  const [roomId, setRoomId] = useState(() =>
+    invite.current === null
+      ? Number(localStorage.getItem('room')) || 1
+      : /^[1-9]\d{0,8}$/.test(invite.current)
+        ? Number(invite.current)
+        : 0,
+  )
   const [view, setView] = useState<RoomView>()
   const [toast, notify] = useState('')
   const [queue, setQueue] = useState<Reveal[]>([])
@@ -42,6 +49,19 @@ export function useGame() {
 
   const connected = useStream<Feed>('lobby', (msg) => {
     if (msg.type === 'lobby') {
+      if (invite.current !== null || lobby?.rooms.some((r) => r.id === roomId)) {
+        const target = msg.rooms.find((r) => r.id === roomId && r.count < r.size)
+        const next = target ?? msg.rooms.find((r) => r.count < r.size)
+        if (!target) notify('房间已关闭、已满或链接无效，已返回大厅')
+        if (next) {
+          setRoomId(next.id)
+          localStorage.setItem('room', String(next.id))
+        }
+        if (invite.current !== null) {
+          invite.current = null
+          window.history.replaceState(null, '', '/')
+        }
+      }
       setLobby(msg)
       return
     }
